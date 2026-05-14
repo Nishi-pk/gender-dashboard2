@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UAE Gender Balance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f5f7fa;--surface:#fff;--surface2:#f0f4f9;--border:#dde4ef;
+  --b1:#0d3b8e;--b2:#1a5fbc;--b3:#2e80d4;--b4:#5aa8e8;--b5:#9ccbf4;
+  --text:#1a2340;--muted:#7a8aaa;--green:#15803d;--red:#c0392b;
+  --font:'Sakkal Majalla','Calibri','Gill Sans MT','Trebuchet MS',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#0a2560,#0d3b8e 55%,#1a5fbc);padding:22px 36px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;box-shadow:0 4px 24px rgba(13,59,142,.2)}
+.hdr::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#00843D,#fff 50%,#ef4135)}
+.hdr::after{content:'';position:absolute;top:-60px;right:-60px;width:360px;height:360px;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 60%);pointer-events:none}
+.flag{display:flex;gap:3px;flex-shrink:0}
+.flag .r{width:6px;height:44px;background:#ef4135;border-radius:3px}
+.flag .s{display:flex;flex-direction:column;width:6px;height:44px;border-radius:3px;overflow:hidden}
+.flag .s div{flex:1}
+.flag .s .g{background:#00843D}.flag .s .w{background:#fff}.flag .s .b{background:#111}
+.hdr-txt{margin-left:6px}
+.hdr-txt h1{font-family:var(--font);font-size:26px;font-weight:800;color:#fff;letter-spacing:-.3px}
+.hdr-txt p{font-size:15px;color:rgba(255,255,255,.6);margin-top:3px;font-weight:300}
+.hdr-badge{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:13px;font-weight:700;padding:6px 16px;border-radius:20px;letter-spacing:1px;text-transform:uppercase}
+
+/* TABS */
+.tabs-bar{background:var(--surface);border-bottom:2px solid var(--border)}
+.tabs{display:flex;padding:0 36px}
+.tab{padding:16px 28px;font-size:16px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .2s,border-color .2s;user-select:none}
+.tab:hover{color:var(--b1)}
+.tab.active{color:var(--b1);border-bottom-color:var(--b1)}
+.panel{display:none}.panel.active{display:block}
+
+/* PILLS */
+.pills{display:flex;gap:16px;padding:22px 36px 0;flex-wrap:wrap}
+.pill{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 22px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 10px rgba(13,59,142,.07);transition:box-shadow .2s,transform .2s}
+.pill:hover{box-shadow:0 6px 20px rgba(13,59,142,.13);transform:translateY(-2px)}
+.pill-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.pi-r{background:linear-gradient(135deg,#dbeafe,#bfdbfe)}
+.pi-i{background:linear-gradient(135deg,#e0f2fe,#bae6fd)}
+.pi-y{background:linear-gradient(135deg,#fef9c3,#fde68a)}
+.pill-num{font-family:var(--font);font-size:34px;font-weight:800;color:var(--b1);line-height:1}
+.pill-lbl{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+
+/* FILTERS */
+.filters{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:18px 36px 0;padding:18px 24px;display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;box-shadow:0 2px 8px rgba(13,59,142,.05)}
+.fg{display:flex;flex-direction:column;gap:7px;flex:1;min-width:200px}
+.fg label{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.fg select{background:var(--surface2);border:1.5px solid var(--border);color:var(--text);padding:11px 36px 11px 14px;border-radius:9px;font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a8aaa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;transition:border-color .2s,box-shadow .2s}
+.fg select:focus{border-color:var(--b1);box-shadow:0 0 0 3px rgba(13,59,142,.1)}
+
+/* KPI ROW */
+.kpi-row{display:flex;gap:14px;padding:16px 36px 0;flex-wrap:wrap}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;flex:1;min-width:130px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(13,59,142,.05);transition:box-shadow .2s,transform .2s}
+.kpi:hover{box-shadow:0 5px 18px rgba(13,59,142,.1);transform:translateY(-1px)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:13px 13px 0 0}
+.kpi.c1::before{background:var(--b1)}.kpi.c2::before{background:var(--b2)}.kpi.c3::before{background:var(--b3)}.kpi.c4::before{background:var(--b4)}.kpi.c5::before{background:var(--b5)}.kpi.c6::before{background:#7c3aed}.kpi.c7::before{background:#0369a1}
+.kpi-lbl{font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.kpi-val{font-family:var(--font);font-size:30px;font-weight:800;line-height:1}
+.kpi.c1 .kpi-val{color:var(--b1)}.kpi.c2 .kpi-val{color:var(--b2)}.kpi.c3 .kpi-val{color:var(--b3)}.kpi.c4 .kpi-val{color:var(--b4)}.kpi.c5 .kpi-val{color:#3a8fd4}.kpi.c6 .kpi-val{color:#7c3aed}.kpi.c7 .kpi-val{color:#0369a1}
+.kpi-meta{font-size:13px;color:var(--muted);margin-top:5px}
+.kpi-diff{font-size:13px;font-weight:600;margin-top:4px}
+.kpi-diff.pos{color:var(--green)}.kpi-diff.neg{color:var(--red)}.kpi-diff.neu{color:var(--muted)}
+.rank-row{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.rank-num{font-family:var(--font);font-size:28px;font-weight:800;color:#7c3aed}
+.rank-of{font-size:13px;color:var(--muted);font-weight:600}
+.rank-arrow{font-size:13px;font-weight:700;display:block;margin-top:2px}
+.rank-arrow.up{color:var(--green)}.rank-arrow.down{color:var(--red)}.rank-arrow.same{color:var(--muted)}
+.rank-prev{font-size:12px;color:var(--muted)}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px 36px 0}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:26px;box-shadow:0 2px 12px rgba(13,59,142,.06)}
+.chart-title{font-family:var(--font);font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px}
+.chart-sub{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.45}
+.chart-wrap{position:relative;height:300px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.li{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:500}
+.ld{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.no-data{display:flex;align-items:center;justify-content:center;height:300px;color:var(--muted);font-size:15px;flex-direction:column;gap:8px}
+
+/* INFO STRIP */
+.info-strip{margin:18px 36px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 26px;box-shadow:0 2px 8px rgba(13,59,142,.05)}
+.info-strip h4{font-family:var(--font);font-size:14px;font-weight:700;color:var(--b1);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.info-desc{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+.firsts{display:flex;gap:12px;flex-wrap:wrap}
+.first-badge{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 16px;font-size:14px}
+.first-badge span{font-weight:700;color:var(--b1);display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px}
+
+/* TABLE */
+.tbl-controls{display:flex;gap:16px;padding:22px 36px 0;flex-wrap:wrap;align-items:flex-end}
+.search-wrap{flex:1;min-width:220px;display:flex;flex-direction:column;gap:7px}
+.search-wrap label{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.search-wrap input{background:var(--surface2);border:1.5px solid var(--border);color:var(--text);padding:11px 14px;border-radius:9px;font-family:var(--font);font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+.search-wrap input:focus{border-color:var(--b1);box-shadow:0 0 0 3px rgba(13,59,142,.1)}
+.tbl-wrap{margin:18px 36px 32px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:auto;box-shadow:0 2px 12px rgba(13,59,142,.06)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead{background:linear-gradient(135deg,#0d3b8e,#1a5fbc);color:#fff}
+thead th{padding:14px 16px;text-align:left;font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;white-space:nowrap}
+thead th.num{text-align:center}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:hover{background:#f0f6ff}
+tbody tr:last-child{border-bottom:none}
+td{padding:13px 16px;vertical-align:middle}
+td.num{text-align:center}
+.tbl-report{font-size:12px;color:var(--muted);font-weight:500}
+.tbl-indicator{font-weight:600;color:var(--text);line-height:1.4;font-size:14px}
+.score-chip{display:inline-block;background:linear-gradient(135deg,#e8f0fe,#c7d9fa);color:var(--b1);font-family:var(--font);font-weight:700;font-size:14px;padding:4px 12px;border-radius:20px}
+.rank-chip{display:inline-flex;align-items:center;gap:4px;font-family:var(--font);font-weight:700;font-size:14px;color:#7c3aed;background:#f3f0ff;padding:4px 12px;border-radius:20px}
+.rank-chg{font-size:12px;font-weight:600}
+.rank-chg.up{color:var(--green)}.rank-chg.down{color:var(--red)}.rank-chg.same{color:var(--muted)}
+.first-cell{font-size:13px;color:var(--text);font-weight:500}
+.year-chip{background:#f0f4f9;color:var(--muted);font-size:13px;font-weight:600;padding:3px 10px;border-radius:10px}
+.no-rows{text-align:center;padding:44px;color:var(--muted);font-size:15px}
+
+/* AI CHAT */
+.ai-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:500px;padding:20px 36px 0}
+.ai-intro{background:linear-gradient(135deg,#e8f0fe,#f0f4ff);border:1px solid #c7d9fa;border-radius:14px;padding:18px 22px;margin-bottom:16px;display:flex;align-items:flex-start;gap:14px;flex-shrink:0}
+.ai-intro-icon{font-size:30px;flex-shrink:0}
+.ai-intro h3{font-family:var(--font);font-size:17px;font-weight:700;color:var(--b1);margin-bottom:4px}
+.ai-intro p{font-size:13px;color:var(--muted);line-height:1.6}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;flex-shrink:0}
+.chip{background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:8px 16px;font-size:13px;color:var(--b1);cursor:pointer;font-family:var(--font);font-weight:500;transition:all .2s;white-space:nowrap}
+.chip:hover{background:#e8f0fe;border-color:var(--b2);transform:translateY(-1px);box-shadow:0 3px 10px rgba(13,59,142,.1)}
+.chat-box{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 2px 12px rgba(13,59,142,.06)}
+.msg{display:flex;gap:12px;align-items:flex-start;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;margin-top:2px}
+.msg.user .av{background:linear-gradient(135deg,var(--b1),var(--b2))}
+.msg.bot .av{background:linear-gradient(135deg,#e8f0fe,#c7d9fa)}
+.bubble{max-width:76%;padding:14px 18px;border-radius:16px;font-size:14px;line-height:1.7}
+.msg.user .bubble{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-radius:16px 4px 16px 16px}
+.msg.bot .bubble{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px 16px 16px 16px}
+.bubble strong{font-weight:700}
+.bubble table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.bubble th{background:#e8f0fe;padding:7px 12px;text-align:left;font-weight:700;color:var(--b1);border:1px solid var(--border)}
+.bubble td{padding:7px 12px;border:1px solid var(--border)}
+.bubble ul{padding-left:18px;margin:6px 0}
+.bubble li{margin-bottom:4px}
+.dots{display:flex;gap:5px;padding:4px 0;align-items:center}
+.dots span{width:8px;height:8px;background:var(--b3);border-radius:50%;animation:bounce .9s infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+.chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;color:var(--muted)}
+.chat-empty span{font-size:48px}
+.chat-empty p{font-size:15px;font-weight:500}
+.chat-empty small{font-size:13px;opacity:.7}
+.input-row{display:flex;gap:10px;padding:14px 0 18px;align-items:flex-end;flex-shrink:0}
+.chat-ta{flex:1;background:var(--surface);border:1.5px solid var(--border);color:var(--text);padding:13px 18px;border-radius:12px;font-family:var(--font);font-size:15px;outline:none;resize:none;min-height:52px;max-height:140px;transition:border-color .2s,box-shadow .2s;line-height:1.5}
+.chat-ta:focus{border-color:var(--b1);box-shadow:0 0 0 3px rgba(13,59,142,.1)}
+.send-btn{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border:none;border-radius:12px;width:52px;height:52px;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;transition:opacity .2s,transform .2s;flex-shrink:0}
+.send-btn:hover{opacity:.9;transform:translateY(-1px)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* FOOTER */
+.footer{text-align:center;padding:16px;font-size:14px;color:var(--muted);border-top:1px solid var(--border);background:var(--surface);margin-top:16px}
+
+@media(max-width:860px){
+  .charts-grid{grid-template-columns:1fr;padding:16px}
+  .pills,.kpi-row,.filters,.tbl-controls,.tbl-wrap,.info-strip,.ai-wrap{padding-left:16px;padding-right:16px}
+  .filters,.tbl-wrap{margin-left:16px;margin-right:16px}
+  .hdr,.tabs{padding-left:16px;padding-right:16px}
+  .ai-wrap{height:auto}
+  .bubble{max-width:92%}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="flag">
+    <div class="r"></div>
+    <div class="s"><div class="g"></div><div class="w"></div><div class="b"></div></div>
+  </div>
+  <div class="hdr-txt" style="margin-left:6px">
+    <h1>🇦🇪 UAE Gender Balance Dashboard</h1>
+    <p>Benchmarking UAE against G7 · G20 · GCC · World across international gender indicators</p>
+  </div>
+  <div class="hdr-badge">Live Data</div>
+</div>
+
+<div class="tabs-bar">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('dashboard',this)">📊 Dashboard</div>
+    <div class="tab" onclick="switchTab('details',this)">📋 Indicator Details</div>
+    <div class="tab" onclick="switchTab('ai',this)">🤖 AI Assistant</div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 1: DASHBOARD ═══════════════ -->
+<div id="panel-dashboard" class="panel active">
+  <div class="pills">
+    <div class="pill"><div class="pill-icon pi-r">📋</div><div><div class="pill-num" id="cR">—</div><div class="pill-lbl">Reports</div></div></div>
+    <div class="pill"><div class="pill-icon pi-i">📊</div><div><div class="pill-num" id="cI">—</div><div class="pill-lbl">Indicators</div></div></div>
+    <div class="pill"><div class="pill-icon pi-y">🌍</div><div><div class="pill-num" id="cC">—</div><div class="pill-lbl">Countries</div></div></div>
+  </div>
+
+  <div class="filters">
+    <div class="fg"><label>📁 Report</label><select id="rSel" onchange="onReport()"></select></div>
+    <div class="fg"><label>🔍 Indicator</label><select id="iSel" onchange="render()"></select></div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi c1"><div class="kpi-lbl">🇦🇪 UAE Score</div><div class="kpi-val" id="k-uae">—</div><div class="kpi-meta" id="k-yr"></div></div>
+    <div class="kpi c2"><div class="kpi-lbl">G7 Average</div><div class="kpi-val" id="k-g7">—</div><div class="kpi-diff" id="d-g7"></div></div>
+    <div class="kpi c3"><div class="kpi-lbl">G20 Average</div><div class="kpi-val" id="k-g20">—</div><div class="kpi-diff" id="d-g20"></div></div>
+    <div class="kpi c4"><div class="kpi-lbl">GCC Average</div><div class="kpi-val" id="k-gcc">—</div><div class="kpi-diff" id="d-gcc"></div></div>
+    <div class="kpi c5"><div class="kpi-lbl">World Average</div><div class="kpi-val" id="k-wld">—</div><div class="kpi-diff" id="d-wld"></div></div>
+    <div class="kpi c6">
+      <div class="kpi-lbl">🏆 UAE Global Rank</div>
+      <div class="rank-row"><div class="rank-num" id="k-rank">—</div><div class="rank-of" id="k-rank-of"></div></div>
+      <div class="rank-arrow" id="rank-arrow"></div>
+      <div class="rank-prev" id="rank-prev"></div>
+    </div>
+    <div class="kpi c7"><div class="kpi-lbl">🌍 Countries in Report</div><div class="kpi-val" id="k-ctry">—</div><div class="kpi-meta" id="k-ctry-lbl"></div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Score Comparison</div>
+      <div class="chart-sub" id="bar-sub">UAE vs benchmark groups</div>
+      <div class="chart-wrap"><canvas id="barC"></canvas><div class="no-data" id="barND" style="display:none">📊 No data</div></div>
+      <div class="legend">
+        <div class="li"><div class="ld" style="background:#0d3b8e"></div>UAE</div>
+        <div class="li"><div class="ld" style="background:#1a5fbc"></div>G7</div>
+        <div class="li"><div class="ld" style="background:#2e80d4"></div>G20</div>
+        <div class="li"><div class="ld" style="background:#5aa8e8"></div>GCC</div>
+        <div class="li"><div class="ld" style="background:#9ccbf4"></div>World</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">UAE Trend Over Time</div>
+      <div class="chart-sub" id="trnd-sub">Historical UAE score for selected indicator</div>
+      <div class="chart-wrap"><canvas id="trnC"></canvas><div class="no-data" id="trnND" style="display:none">📈 Not enough trend data</div></div>
+      <div class="legend"><div class="li"><div class="ld" style="background:#0d3b8e;border-radius:50%"></div>UAE Score</div></div>
+    </div>
+  </div>
+
+  <div class="info-strip">
+    <h4>ℹ️ About this Indicator</h4>
+    <div class="info-desc" id="info-desc">Select an indicator to see details.</div>
+    <div class="firsts" id="info-firsts"></div>
+  </div>
+
+  <div class="footer">Sources: Women Business & the Law · Global Gender Gap Report · Social Progress Index · and more &nbsp;|&nbsp; Gender Balance Council UAE</div>
+</div>
+
+<!-- ═══════════════ TAB 2: DETAILS TABLE ═══════════════ -->
+<div id="panel-details" class="panel">
+  <div class="tbl-controls">
+    <div class="fg" style="max-width:280px"><label>📁 Filter by Report</label><select id="tblRSel" onchange="renderTable()"></select></div>
+    <div class="search-wrap"><label>🔍 Search Indicator</label><input type="text" id="tblSearch" placeholder="Type to search..." oninput="renderTable()"></div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report · Indicator</th>
+          <th class="num">Year</th>
+          <th class="num">Score</th>
+          <th class="num">Rank</th>
+          <th class="num">Change</th>
+          <th>🌐 First Globally</th>
+          <th>🌍 First Arab</th>
+          <th>🏳️ First GCC</th>
+          <th>🏭 First G20</th>
+        </tr>
+      </thead>
+      <tbody id="tblBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 3: AI ASSISTANT ═══════════════ -->
+<div id="panel-ai" class="panel">
+  <div class="ai-wrap">
+    <div class="ai-intro">
+      <div class="ai-intro-icon">🤖</div>
+      <div>
+        <h3>UAE Gender Balance AI Assistant</h3>
+        <p>Ask me anything about UAE's gender indicators — rankings, scores, comparisons with G7, G20, GCC, or the world. Powered by your dataset + AI.</p>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip" onclick="askChip(this)">🏆 Where does UAE rank in Women in Parliament?</div>
+      <div class="chip" onclick="askChip(this)">📊 How does UAE compare to the GCC average?</div>
+      <div class="chip" onclick="askChip(this)">📈 Which indicators has UAE improved the most?</div>
+      <div class="chip" onclick="askChip(this)">🌍 In which indicators does UAE lead the world?</div>
+      <div class="chip" onclick="askChip(this)">⚠️ Which indicators is UAE weakest in?</div>
+      <div class="chip" onclick="askChip(this)">📋 Summarise UAE across all reports</div>
+      <div class="chip" onclick="askChip(this)">🔍 How does UAE compare to G7 on gender?</div>
+      <div class="chip" onclick="askChip(this)">💡 What does Gender Parity in R&D measure?</div>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="chat-empty" id="chatEmpty">
+        <span>💬</span>
+        <p>Ask a question about UAE gender indicators</p>
+        <small>Try a suggestion above or type your own question below</small>
+      </div>
+    </div>
+    <div class="input-row">
+      <textarea class="chat-ta" id="chatInput" placeholder="Ask about UAE gender data, rankings, comparisons..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMsg()" title="Send">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════
+const DATA = {"bar_data":{"Sustainable Development Goals Index":{"Seats Held By Women In National Parliament (%)":{"latest_year":2024,"UAE":100.0,"G7_avg":58.899,"G20_avg":58.498,"GCC_avg":31.216,"World_avg":51.307,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"50","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Mexico","description":"The Number Of Seats Held By Women In Single Or Lower Chambers Of National Parliaments, Expressed As A Percentage Of All Occupied Seats. Seats Refer To The Number Of Parliamentary Mandates, Or The Number Of Members Of Parliament."},"Seats held by women in national parliament (%)":{"latest_year":2025,"UAE":100.0,"G7_avg":62.09,"G20_avg":59.872,"GCC_avg":31.216,"World_avg":51.551,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"50","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Mexico","description":"The number of seats held by women in single or lower chambers of national parliaments, expressed as a percentage of all occupied seats. Seats refer to the number of parliamentary mandates, or the number of members of parliament."}},"Women, Business and the Law":{"Does the law mandate equal remuneration for work of equal value?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.714,"G20_avg":0.529,"GCC_avg":0.5,"World_avg":0.516,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"\u201cRemuneration\u201d Refers To The Ordinary, Basic, Or Minimum Wage Or Salary And Any Additional Emoluments Payable Directly Or Indirectly, Whether In Cash Or In Kind, By The Employer To The Worker And Arising From The Worker\u2019S Employment. \u201cWork Of Equal Value\u201d Refers Not Only To The Same Or Similar Jobs But Also To Different Jobs Of The Same Value. A Score Of 1 Is Assigned If Employers Are Legally Obliged To Pay Equal Remuneration To Male And Female Employees Who Perform Work Of Equal Value In Accordance With These Definitions. A Score Of 0 Is Assigned If The Law Limits The Principle Of Equal Remuneration To Equal Work, The Same Work, Similar Work, Or Work Of A Similar Nature. A Score Of 0 Is Also Assigned If The Law Limits The Broad Concept Of \u201cRemuneration\u201d To Only Basic Wages Or Salary, Or If The Law Limits The Principle Of Equal Remuneration For Work Of Equal Value To The Same Place Of Business Or Same Employer."},"Can a woman work in an industrial job in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.706,"GCC_avg":0.833,"World_avg":0.689,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Nonpregnant And Non-Nursing Women Can Work In The Mining, Construction, Manufacturing, Energy, Water, Agriculture, And Transportation Industries In The Same Way As Men. A Score Of 0 Is Assigned If The Law Prohibits Women From Working In These Industries. A Score Of 0 Is Also Assigned If Women\u2019S Employment In The Relevant Industries Is Restricted In Any Way, Such As By Prohibiting Women From Working At Night In \u201cIndustrial Undertakings,\u201d Or By Giving The Relevant Authority The Power To Prohibit Or Restrict Women From Working In Certain Jobs Or Industries, Regardless Of The Content Of Any Decisions Issued By That Authority."},"Can a woman sign a contract in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.989,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If A Woman Obtains Full Legal Capacity Upon Reaching The Age Of Majority And There Are No Restrictions On Her Signing Legally Binding Contracts. A Score Of 0 Is Assigned If A Woman Has Limited Legal Capacity To Sign A Contract Or Needs The Signature, Consent, Or Permission Of Her Husband Or Guardian To Do So."},"Is the age at which men and women can retire with partial pension benefits the same?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.833,"World_avg":0.811,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"Partial Pension Benefits Refer To A Reduced Or Proportional Minimum Old-Age Pension Payable To Workers Who Did Not Accumulate Enough Work Experience Or Periods Of Contribution Or Have Not Reached The Statutory Age To Qualify For A Minimum Old-Age Pension. A Score Of 1 Is Assigned If The Age At Which Men And Women Can Retire And Receive Partial Pension Benefits Is The Same, Or If The Age At Which Men And Women Can Retire And Receive Partial Benefits Is Not Mandated. A Score Of 0 Is  Assigned If The Age At Which Men And Women Can Retire And Receive Partial Pension Benefits Is Different, Or If There Is No Mandatory Pension Scheme Implemented For Private Sector Workers."},"Does a woman have the same rights to remarry as a man?":{"latest_year":2024,"UAE":0.0,"G7_avg":0.714,"G20_avg":0.765,"GCC_avg":0.0,"World_avg":0.647,"rank":"124","prev_rank":"123","rank_diff":"\u25bc1","value":"-","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Women And Men Have Equal Rights To Remarry. A Score Of 0 Is Assigned If Provisions Limit A Woman\u2019S Right To Remarry, Such As Requiring A Waiting Period Before Remarriage To Which A Man Is Not Subject. A Score Of 0 Is Also Assigned If Divorce Is Legally Prohibited."},"Can a woman work in a job deemed dangerous in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.765,"GCC_avg":0.667,"World_avg":0.763,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If No Laws Prohibit Or Restrict Nonpregnant And Nonnursing Women From Working In A Broad And Subjective Category Of Jobs Deemed \u201cHazardous,\u201d \u201cArduous,\u201d Or \u201cMorally Inappropriate.\u201d A Score Of 0 Is Assigned If The Law Prohibits Or Restricts Women From Working In Jobs Deemed Hazardous, Arduous, Or Morally Inappropriate. A Score Of 0 Is Also Assigned If The Employer Or Relevant Authority Can Determine Whether Particular Jobs Are Too Hazardous, Arduous, Or Morally Inappropriate For Women But Not For Men, Regardless Of The Content Of Any Decisions Issued By That Employer Or Authority."},"Can a woman work at night in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.667,"World_avg":0.895,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Nonpregnant And Non-Nursing Women Can Work At Night In The Same Way As Men. A Score Of 1 Is Also Assigned When Restrictions On Women\u2019S Ability To Work At Night Do Not Apply To The Food Retail Sector, Women\u2019S Consent To Work At Night Is Required, Or An Employer Needs To Comply With Safety Measures (Such As Providing Transportation). A Score Of 0 Is Assigned If The Law Broadly Prohibits Women, Including Those With Children Over The Age Of One, From Working At Night Or Limits The Hours Women Can Work At Night. A Score Of 0 Is Also Assigned If The Law Gives The Relevant Authority The Power To Restrict Or Prohibit Women\u2019S Night Work, Regardless Of The Content Of Any Decisions Issued By That Authority."},"Is there paid leave available to fathers?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.667,"World_avg":0.647,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Fathers Are Legally Entitled To At Least One Day Of Paid Paternity Leave For The Birth Of A Child, Or If The Law Reserves A Portion Of Paid Parental Leave Specifically For Fathers\u2014That Is, Through \u201cUse-It-Or-Lose-It\u201d Policies Or Fathers\u2019 Quotas. A Score Of 1 Is Also Assigned If Fathers Are Individually Entitled To Paid Parental Leave. A Score Of 0 Is Assigned If The Law Does Not Guarantee Fathers Any Paid Paternity Leave Or Other Specific Leave For The Birth Of A Child. A Score Of 0 Is Also Assigned If Allowances For The Birth Of A Child Must Be Deducted From Annual Or Sick Leave."},"Do men and women have equal ownership rights to immovable property?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.9,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On Women\u2019S Legal Capacity And Rights To Immovable Property. A Score Of 0 Is Assigned If Women\u2019S Rights To Own Or Administer Property Are Legally Restricted. A Score Of 0 Is Also Assigned If There Are Gender Differences In The Legal Treatment Of Spousal Property, Such As Granting The Husband Administrative Control Of Marital Property. This Includes Instances In Which Legal Systems Are Supported By Custom And Judicial Precedent."},"Does the law provide for the valuation of nonmonetary contributions?":{"latest_year":2024,"UAE":0.0,"G7_avg":1.0,"G20_avg":0.882,"GCC_avg":0.0,"World_avg":0.705,"rank":"135","prev_rank":"134","rank_diff":"\u25bc1","value":"-","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"Nonmonetary Contributions Include Caring For Minor Children, Taking Care Of The Family Home, Or Any Other Nonmonetized Contribution From A Stay-At-Home Spouse. A Score Of 1 Is Assigned If There Is An Explicit Legal Recognition Of Such Contributions And The Law Provides For Equal Or Equitable Division Of The Property Or The Transfer Of A Lump Sum To The Stay-At-Home Spouse Based On Nonmonetary Contributions. A Score Of 1 Is Also Assigned If The Default Marital Property Regime Is Full Community, Partial Community, Or Deferred Community Of Property Because These Regimes Implicitly Recognize Nonmonetary Contributions At The Time Of Property Division And Benefit Both Spouses Regardless Of Who Purchased The Property Or Holds Title To It. A Score Of 0 Is Assigned If The Default Marital Property Regime Is Not Full Or Partial Community Or Deferred Full Or Partial Community, And There Is No Explicit Legal Provision Providing For Equal Or Equitable Division Of Property Based On Nonmonetary Contributions."},"Can a woman obtain a judgment of divorce in the same way as a man?":{"latest_year":2024,"UAE":0.0,"G7_avg":1.0,"G20_avg":0.882,"GCC_avg":0.0,"World_avg":0.763,"rank":"146","prev_rank":"145","rank_diff":"\u25bc1","value":"-","first_global":"Multiple Countries","first_arab":"Tunisia","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Process To Obtain A Judgment Of Divorce Is Equal For Women And Men Or Provides Additional Protections For Women, Such As Prohibiting A Husband From Initiating Divorce Proceedings While His Wife Is Pregnant. A Score Of 0 Is Assigned If There Are Procedural Or Evidentiary Differences For Women, If Only Men Can Initiate Divorce Proceedings, Or If Divorce Is Legally Prohibited."},"Is paid leave of at least 14 weeks available to mothers?":{"latest_year":2024,"UAE":0.0,"G7_avg":0.857,"G20_avg":0.706,"GCC_avg":0.167,"World_avg":0.647,"rank":"124","prev_rank":"119","rank_diff":"\u25bc5","value":"-","first_global":"Multiple Countries","first_arab":"Multiple Countries","first_gcc":"Oman","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Mothers Are Legally Entitled To At Least 14 Weeks (98 Calendar Days) Of Paid Leave For The Birth Of A Child Through Maternity Leave, Parental Leave, Or A Combination Of Both. A Score Of 0 Is Assigned If The Law Does Not Establish Paid Leave For Mothers, Or If The Length Of Paid Leave Is Less Than 14 Weeks."},"Can a woman travel outside her home in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":0.333,"World_avg":0.926,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Choosing Where To Live. A Score Of 0 Is Assigned If There Are Explicit Restrictions On A Woman Choosing Where To Live, If The Husband Chooses The Family Residence, If A Woman\u2019S Domicile Automatically Follows That Of Her Husband, Or If The Husband Has More Legal Weight Than The Woman In Determining Where The Family Will Live."},"Is there paid parental leave?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.588,"GCC_avg":0.167,"World_avg":0.289,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Parents Are Legally Entitled To Some Form Of Full-Time Paid Parental Leave, Either Shared Between Mother And Father Or As An Individual Entitlement That Each Can Take Regardless Of The Other. A Score Of 0 Is Assigned If The Law Does Not Mandate Any Form Of Paid Parental Leave."},"Is dismissal of pregnant workers prohibited?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.667,"World_avg":0.811,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Law Explicitly Prohibits The Dismissal Of Pregnant Women, If Pregnancy Cannot Serve As Grounds For Termination Of A Contract, Or If Dismissal Of Pregnant Workers Is Considered A Form Of Unlawful Termination, Unfair Dismissal, Or Wrongful Discharge. A Score Of 0 Is Assigned If There Are No Provisions Prohibiting The Dismissal Of Pregnant Workers, Or If The Law Only Prohibits The Dismissal Of Pregnant Workers During Maternity Leave, For A Limited Period Of The Pregnancy, Or When Pregnancy Results In Illness Or Disability."},"Can a woman travel outside the country in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.5,"World_avg":0.947,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Traveling Alone Internationally. A Score Of 0 Is Assigned If Permission, Additional Documentation, Or The Presence Of Her Husband Or A Guardian Is Required For A Woman To Leave The Country. A Score Of 0 Is Also Assigned If The Law Requires A Married Woman To Accompany Her Husband Out Of The Country If He Wishes Her To."},"Can a woman choose where to live in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.167,"World_avg":0.821,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Choosing Where To Live. A Score Of 0 Is Assigned If There Are Explicit Restrictions On A Woman Choosing Where To Live, If The Husband Chooses The Family Residence, If A Woman\u2019S Domicile Automatically Follows That Of Her Husband, Or If The Husband Has More Legal Weight Than The Woman In Determining Where The Family Will Live."},"Are there criminal penalties or civil remedies for sexual harassment in employment?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.882,"GCC_avg":0.667,"World_avg":0.737,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Law Establishes Criminal Sanctions, Such As Fines Or Imprisonment, For Sexual Harassment In Employment. A Score Of 1 Is Also Assigned If The Provision In The Criminal Code Provides For Reparation Or Damages For Offenses Covered By The Code, Or If The Law Provides For Civil Remedies Or Compensation For Victims Of Sexual Harassment In Employment Or The Workplace, Even After Dismissal Of The Victims. A Score Of 0 Is Assigned If The Law Establishes Neither Criminal Sanctions For Sexual Harassment In Employment Nor Civil Remedies Or Compensation For Victims Of Sexual Harassment In Employment Or The Workplace. A Score Of 0 Is Also Assigned If The Law Only Prohibits Sexual Harassment In Employment And Sets Forth That The Employer Should Apply Discretionary Sanctions."},"Can a woman apply for a passport in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.858,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"This Question Considers Actual Application Forms Available At The Relevant Agency Or On Official Government Websites, Regardless Of What The Law Specifies. A Score Of 1 Is Assigned If There Are No Gender Differences In Passport Application Procedures. A Score Of 0 Is Assigned If An Adult Woman Needs The Permission Or Signature Of Her Husband, Father, Or Other Relative Or Guardian To Apply For A Passport. A Score Of 0 Is Also Assigned If Passport Application Procedures Or Forms Require A Woman To Provide Details About Her Husband, Father, Or Other Relative Or Guardian, Or Additional Documents Such As A Marriage Certificate, Whereas The Same Is Not Required For A Man."},"Does the law prohibit discrimination in access to credit based on gender?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.647,"GCC_avg":0.5,"World_avg":0.495,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Law Prohibits Discrimination By Creditors Based On Sex Or Gender Or Prescribes Equal Access For Both Men And Women When Conducting Financial Transactions Or Entrepreneurial Activities Or Receiving Financial Assistance. A Score Of 1 Is Also Assigned If The Law Prohibits Gender Discrimination When Accessing Goods And Services (And Services Are Defined To Include Financial Services). A Score Of 0 Is Assigned If The Law Does Not Prohibit Such Discrimination, Or If The Law Does Not Provide For Effective Remedies."},"Do sons and daughters have equal rights to inherit assets from their parents?":{"latest_year":2024,"UAE":0.0,"G7_avg":1.0,"G20_avg":0.882,"GCC_avg":0.0,"World_avg":0.784,"rank":"150","prev_rank":"150","rank_diff":"\u25ba0","value":"-","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Sons And Daughters Have The Same Rights To Inherit Assets From Their Parents. A Score Of 0 Is Assigned If There Are Gender-Based Differences In The Recognition Of Children As Heirs To Property."},"Does the law grant spouses equal administrative authority over assets during marriage?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.905,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Spouses Retain Administrative Power Over The Assets Each Brought To The Marriage Or Acquired During Marriage, And Their Accrued Value, Without The Need For Spousal Consent. A Score Of 1 Is Also Assigned If Spouses Administer Their Separate Property, But For Major Transactions, Such As Selling Or Pledging The Property As Collateral, Spousal Consent Is Required, Or If Both Spouses Have Equal Rights In The Administration And Transaction Of Joint Property. A Score Of 0 Is Assigned If The Husband Has Administrative Rights Over All Property, Including Any Separate Property Of The Wife."},"Are periods of absence due to childcare accounted for in pension benefits?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.588,"GCC_avg":0.5,"World_avg":0.574,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Pension Contributions Are Paid Or Credited During Maternity Or Parental Leave, Or The Leave Period Is Considered A Qualifying Period Of Employment Used For The Purpose Of Calculating Pension Benefits. A Score Of 1 Is Also Assigned If There Are Mechanisms To Compensate For Any Contribution Gaps And To Ensure That The Leave Period Does Not Reduce The Assessment Base Or Pension Amounts, Or If There Are No Mandatory Contributory Pension Schemes, But There Is A Noncontributory Universal Social Pension Conditioned On Noncontributory Requirements With No Means Test Attached. A Score Of 0 Is Assigned If There Are No Compensating Pension Arrangements For Periods Of Childcare, Or If There Is No Mandatory Contributory Pension Scheme For Private Sector Workers And No Noncontributory Universal Social Pension."},"Does the law prohibit discrimination in employment based on gender?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":0.667,"World_avg":0.853,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Law Prohibits Employers From Discriminating Based On Sex Or Gender Or Mandates Equal Treatment Of Women And Men In Employment. A Score Of 0 Is Assigned If The Law Does Not Prohibit Such Discrimination Or Only Prohibits It In One Aspect Of Employment, Such As Pay Or Dismissal."},"Does the government administer 100% of maternity leave benefits?":{"latest_year":2024,"UAE":0.0,"G7_avg":0.857,"G20_avg":0.765,"GCC_avg":0.0,"World_avg":0.511,"rank":"98","prev_rank":"100","rank_diff":"\u25b22","value":"-","first_global":"Multiple Countries","first_arab":"Multiple Countries","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Leave Benefits Are Fully Administered By A Government Entity, Including Compulsory Social Insurance Schemes (Such As Social Security), Public Funds, Government-Mandated Private Insurance, Or Employer Reimbursement Of Any Maternity Leave Benefits Paid Directly To An Employee. A Score Of 0 Is Assigned If Any Of The Cost Is Shared By The Employer. A Score Of 0 Is Also Assigned If Contributions Or Taxes Are Mandated Only For Female Employees, If The Social Insurance Scheme That Provides Maternity Leave Benefits Is Optional, Or If No Paid Leave Is Available To Expectant And New Mothers."},"Is the law free of legal provisions that require a married woman to obey her husband?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.333,"World_avg":0.905,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Is No Provision Requiring A Married Woman To Obey Her Husband. A Score Of 0 Is Assigned If There Is An Explicit Provision Stating That A Married Woman Must Obey Her Husband, Or If Disobedience Of A Husband Has Legal Ramifications For His Wife, Such As Loss Of Her Right To Maintenance."},"Can a woman open a bank account in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.968,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Opening A Bank Account. A Score Of 0 Is Assigned If A Woman Has Limited Legal Capacity Or Is Required To Provide Any Additional Permission Or Documentation That Is Not Required Of A Man. A Score Of 0 Is Also Assigned If Legal Provisions Limit The Ability Of A Woman To Open A Bank Account, Such As Stating That Only A Married Woman Who Is Separately Employed From Her Husband May Open A Bank Account In Her Own Name."},"Is there legislation on sexual harassment in employment?":{"latest_year":2024,"UAE":1.0,"G7_avg":0.857,"G20_avg":0.941,"GCC_avg":0.833,"World_avg":0.795,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Legal Provisions Specifically Protect Against Sexual Harassment In Employment, Including Unwelcome Verbal Or Physical Conduct Of A Sexual Nature. A Score Of 0 Is Assigned If There Is No Such Legislation. A Score Of 0 Is Also Assigned If The Law Addresses Harassment In General But Makes No Reference To Acts Of A Sexual Nature Or Contact, Or If It States Only That The Employer Has A Duty To Prevent Sexual Harassment But No Provisions Prohibit It Or Provide Sanctions Or Other Forms Of Redress."},"Is the mandatory retirement age for men and women the same?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.882,"GCC_avg":1.0,"World_avg":0.921,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Legally Established Age At Which Men And Women Must Retire Is The Same, Or If There Is No Mandatory Retirement Age. A Score Of 0 Is Assigned If The Age At Which Men And Women Must Retire Is Different."},"Is there legislation specifically addressing domestic violence?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":0.667,"World_avg":0.868,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Is Legislation Addressing Domestic Violence That Includes Criminal Sanctions Or Provides For Protection Orders For Domestic Violence. A Score Of 0 Is Assigned If There Is No Legislation Addressing Domestic Violence, If The Domestic Violence Legislation Does Not Provide For Sanctions Or Protection Orders, Or If Only A Specific Category Of Women Or Family Member Is Protected. A Score Of 0 Is Also Assigned If There Is Only A Provision That Increases Penalties For General Crimes Covered In The Criminal Code If Committed Between Spouses Or Within The Family."},"Can a woman get a job in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":0.5,"World_avg":0.9,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman\u2019S Legal Capacity And Ability To Get A Job Or Pursue A Trade Or Profession. A Score Of 0 Is Assigned If A Husband Can Prevent His Wife From Working, Or If Permission Or Additional Documentation Is Required For A Woman To Work But Not A Man. A Score Of 0 Is Also Assigned If It Is Considered A Form Of Disobedience With Legal Consequences, Such As Loss Of Maintenance, For A Woman To Work Contrary To Her Husband\u2019S Wishes Or The Interests Of The Family."},"Can a woman register a business in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":1.0,"GCC_avg":1.0,"World_avg":0.974,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Registering A Business. A Score Of 0 Is Assigned If A Woman Has Limited Legal Capacity To Register A Business. This Includes Situations In Which She Needs Her Husband\u2019S Or Guardian\u2019S Permission, Signature, Or Consent To Register A Business. A Score Of 0 Is Also Assigned If The Registration Process At Any Stage Requires A Woman To Provide Additional Information Or Documentation That Is Not Required Of A Man."},"Can a woman be head of household in the same way as a man?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.941,"GCC_avg":0.833,"World_avg":0.853,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If There Are No Restrictions On A Woman Being Head Of Household Or Head Of Family. A Score Of 0 Is Assigned If There Is A Provision Designating The Husband As Head Of Household Or Stipulating That The Husband Leads The Family. A Score Of 0 Is Also Assigned If A Male Is Designated As The Default Family Member Who Receives The Family Book Or Equivalent Document That Is Needed For Access To Services. Gender Restrictions Under Tax Law Are Not Measured By This Question."},"Do male and female surviving spouses have equal rights to inherit assets?":{"latest_year":2024,"UAE":0.0,"G7_avg":1.0,"G20_avg":0.882,"GCC_avg":0.0,"World_avg":0.774,"rank":"148","prev_rank":"148","rank_diff":"\u25ba0","value":"-","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If Surviving Spouses Of Either Gender With No Living Children Have The Same Inheritance Rights. A Score Of 0 Is Assigned If There Are Gender-Based Differences In The Inheritance Rights Of Surviving Spouses With No Living Children."},"Is the age at which men and women can retire with full pension benefits the same?":{"latest_year":2024,"UAE":1.0,"G7_avg":1.0,"G20_avg":0.765,"GCC_avg":0.667,"World_avg":0.674,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Score Of 1 Is Assigned If The Statutory Age At Which Men And Women Can Retire And Receive An Irrevocable Minimum Old-Age Pension Is The Same. A Score Of 0 Is Assigned If There Is A Difference In The Statutory Age Or If There Is No Mandatory Pension Scheme Implemented For Private Sector Workers."}},"Prosperity Index":{"Protection Of Women'S Workplace, Education And Family Rights":{"latest_year":2023,"UAE":0.333,"G7_avg":0.695,"G20_avg":0.576,"GCC_avg":0.267,"World_avg":0.551,"rank":"132","prev_rank":"132","rank_diff":"\u25ba0","value":"10","first_global":"Sweden","first_arab":"Comoros","first_gcc":"United Arab Emirates","first_g20":"Canada","description":"A Composite Measure Of The Degree To Which Women Receive Protections From Discrimination In A Society, Encompassing Numerous Factors."},"Physical Security Of Women":{"latest_year":2023,"UAE":0.0,"G7_avg":0.667,"G20_avg":0.431,"GCC_avg":0.0,"World_avg":0.319,"rank":"105","prev_rank":"105","rank_diff":"\u25ba0","value":"4","first_global":"Multiple Countries","first_arab":"Multiple Countries","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"A Composite Measure Of The Physical Security Of Women Within A Country, Encompassing (A) The Degree To Which Women Are Protected From Domestic Violence And Rape, (B) The Degree To Which There Are Taboos Or Norms Preventing These Crimes Being Reported, And (C) The Level To Which Honour Killings And Femicide Occur."},"Women'S Agency":{"latest_year":2023,"UAE":0.188,"G7_avg":0.902,"G20_avg":0.666,"GCC_avg":0.229,"World_avg":0.504,"rank":"129","prev_rank":"129","rank_diff":"\u25ba0","value":"13","first_global":"Multiple Countries","first_arab":"Comoros","first_gcc":"Bahrain","first_g20":"Australia","description":"A Composite Measure Of The Degree To Which Women Experience Agency, Taking Into Account 11 Different Societal, Cultural And Prevalence Variables."}},"Global Talent Competitiveness Index":{"Leadership Opportunities For Women":{"latest_year":2023,"UAE":75.11,"G7_avg":49.726,"G20_avg":46.836,"GCC_avg":63.475,"World_avg":48.178,"rank":"12","prev_rank":"8","rank_diff":"\u25bc4","value":"5.620","first_global":"Albania","first_arab":"Egypt","first_gcc":"United Arab Emirates","first_g20":"Saudi Arabia","description":"Average Answer To The Question: In Your Country, To What Extent Do Companies Provide Women With The Same Opportunities As Men To Rise To Positions Of Leadership? [1 = Not At All; 7 = To A Great Extent]"},"Gender Parity In High-Skilled Jobs":{"latest_year":2025,"UAE":8.84,"G7_avg":88.192,"G20_avg":84.131,"GCC_avg":31.093,"World_avg":71.668,"rank":"116","prev_rank":"119","rank_diff":"\u25b23","value":"0.280","first_global":"Argentina","first_arab":"Lebanon","first_gcc":"Kuwait","first_g20":"Argentina","description":"Gender Parity In High-Skilled Jobs Refers To The Ratio Of Managers, Professionals, Or Technicians And Associate Professionals Who Are Female To Those Who Are Male. Possible Values Range From 0 (Total Inequality) To 1 (Perfect Equality). The Parity Index Is Adjusted Following The Methodology Of The United Nations Education, Scientific And Cultural Organization (Unesco). The Occupations Correspond To Skill Levels 3 And 4 (High) In The International Standard Classification Of Occupations 2008 (Isco-08)."},"Business Opportunities For Women":{"latest_year":2017,"UAE":74.23,"G7_avg":57.131,"G20_avg":53.627,"GCC_avg":63.345,"World_avg":59.368,"rank":"10","prev_rank":"-","rank_diff":"-","value":"5.450","first_global":"Rwanda","first_arab":"Qatar","first_gcc":"Qatar","first_g20":"Canada","description":"-"},"Economic Empowerment Of Women":{"latest_year":2025,"UAE":82.5,"G7_avg":95.0,"G20_avg":87.344,"GCC_avg":56.977,"World_avg":80.991,"rank":"72","prev_rank":"69","rank_diff":"\u25bc3","value":"82.500","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Multiple Countries","description":"The Women, Business And The Law Index Is A Composite Indicator That Provides A Measure Of The Degree Of Gender Equality With Respect To Legal Rights In Economic Participation. The Index Is Composed Of Eight Pillars, Where Each Pillar Represents A Different Aspect Of A Woman\u2019S Life: (1) Mobility, (2) Workplace, (3) Pay, (4) Marriage, (5) Parenthood, (6) Entrepreneurship, (7) Assets, And (8) Pension. The Index Is Measured On A Scale Of 0 (Women Have No Legal Economic Rights Equal To Those Of Men) To 100 (Women And Men Have Equal Economic Opportunities)."},"Gender Earnings Gap":{"latest_year":2019,"UAE":12.19,"G7_avg":54.497,"G20_avg":44.634,"GCC_avg":27.838,"World_avg":50.917,"rank":"112","prev_rank":"105","rank_diff":"\u25bc7","value":"0.270","first_global":"Burundi","first_arab":"Bahrain","first_gcc":"Bahrain","first_g20":"France","description":"The Estimated Earned Income Ratio Refers To The Estimated Income Earned By Females Over The Corresponding Value For Males"},"Leadership opportunities for women":{"latest_year":2025,"UAE":77.52,"G7_avg":60.799,"G20_avg":61.524,"GCC_avg":74.198,"World_avg":64.632,"rank":"16","prev_rank":"-","rank_diff":"-","value":"5.650","first_global":"Lithuania","first_arab":"Bahrain","first_gcc":"Bahrain","first_g20":"Saudi Arabia","description":"Average answer to the question: In your country, to what extent do companies give equal opportunities to rise to positions of leadership to women? [1 = Not at all; 7 = To a great extent]"},"Gender Development Gap":{"latest_year":2020,"UAE":77.56,"G7_avg":80.447,"G20_avg":73.652,"GCC_avg":73.448,"World_avg":71.791,"rank":"66","prev_rank":"-","rank_diff":"-","value":"0.970","first_global":"Qatar","first_arab":"Qatar","first_gcc":"Qatar","first_g20":"Russia","description":"The Gender Development Index (Gdi) Refers To Disparities Between Women And Men In Three Basic Dimensions Of Human Development\u2014Health, Knowledge, And Living Standards. Based On The Same Methodology And Component Indicators As The Human Development Index (Hdi), The Gdi Is A Direct Measure Of Gender Gap Showing The Female Hdi As A Percentage Of The Male Hdi."}},"Social Progress Index":{"Equal Access To Quality Healthcare (0=Unequal; 4=Equal)":{"latest_year":2026,"UAE":86.55,"G7_avg":78.673,"G20_avg":65.879,"GCC_avg":87.903,"World_avg":52.465,"rank":"31","prev_rank":"14","rank_diff":"\u25bc17","value":"3.462","first_global":"Denmark","first_arab":"Qatar","first_gcc":"Qatar","first_g20":"Japan","description":"Country experts' aggregated evaluation of the question, \"To what extent is high quality basic healthcare guaranteed to all, sufficient to enable them to exercise their basic political rights as adult citizens?\""},"Equal Access To Quality Education (0=Unequal; 4=Equal)":{"latest_year":2026,"UAE":82.63,"G7_avg":83.191,"G20_avg":62.244,"GCC_avg":77.798,"World_avg":52.742,"rank":"33","prev_rank":"23","rank_diff":"\u25bc10","value":"3.305","first_global":"Norway","first_arab":"Qatar","first_gcc":"Qatar","first_g20":"Japan","description":"Country experts' aggregated evaluation of the question, \"To what extent is high quality basic education guaranteed to all, sufficient to enable them to exercise their basic rights as adult citizens?\""}},"Future Readiness Economic Index":{"Gender parity in high-skilled jobs":{"latest_year":2023,"UAE":20.16,"G7_avg":85.337,"G20_avg":80.016,"GCC_avg":66.095,"World_avg":66.565,"rank":"113","prev_rank":"-","rank_diff":"-","value":"0.384","first_global":"Greece","first_arab":"Oman","first_gcc":"Oman","first_g20":"Germany","description":"Gender Parity In High-Skilled Jobs Refers To The Ratio Of Female Managers, Professionals, Or Technicians And Associate Professionals To Those Who Are Male. Possible Values Range From 0 (total Inequality) To 1 (perfect Equality). The Parity Index Is Adjusted Following The Methodology Of Unesco. The Occupations Correspond To Skill Levels 3 And 4 (high) In The International Standard Classification Of Occupations 2008 (isco-08)."},"Gender parity in internet usage":{"latest_year":2023,"UAE":100.0,"G7_avg":94.653,"G20_avg":89.514,"GCC_avg":98.568,"World_avg":85.176,"rank":"1","prev_rank":"-","rank_diff":"-","value":"1","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"South Africa","description":"Gender Parity In Internet Use Refers To The Ratio Of Female Internet Users To Male Internet Users. Possible Values Range From 0 (total Inequality) To 1 (perfect Equality). The Parity Index Is Adjusted According To The Methodology Of Unesco."},"Gender parity in R&D":{"latest_year":2023,"UAE":44.59,"G7_avg":36.184,"G20_avg":52.383,"GCC_avg":48.097,"World_avg":56.969,"rank":"66","prev_rank":"-","rank_diff":"-","value":"0.506","first_global":"Mongolia","first_arab":"Lebanon","first_gcc":"Qatar","first_g20":"Mexico","description":"Gender Parity In R&d Refers To The Ratio Of Female R&d Personnel To Male R&d Personnel. The Values Reflect The Number Of Employed Individuals Involved In Intra-Mural R&d On Either A Full-Time Or A Part-Time Basis. Possible Values Range From 0 (total Inequality) To 1 (perfect Equality). The Parity Index Is Adjusted Following The Methodology Of Unesco"}},"The Future of Growth Report":{"Inequality in education 0-100 (highly unequal)":{"latest_year":2024,"UAE":74.7,"G7_avg":90.571,"G20_avg":78.831,"GCC_avg":70.483,"World_avg":67.875,"rank":"56","prev_rank":"-","rank_diff":"-","value":"12.600","first_global":"Czechia","first_arab":"Qatar","first_gcc":"Qatar","first_g20":"Canada","description":"Inequality in distribution of years of schooling. It is computed based on data from household surveys estimated using the Atkinson inequality index, setting the inequality aversion parameter epsilon equal to 1 so that the inequality measure is A = 1- g/u, where g is the geometric mean and u is the arithmetic mean of the distribution. One year is added to all valid observations to compute the inequality"}},"Global Gender Gap Report":{"Women in ministerial positions %":{"latest_year":2025,"UAE":0.25,"G7_avg":0.64,"G20_avg":0.491,"GCC_avg":0.184,"World_avg":0.365,"rank":"81","prev_rank":"116","rank_diff":"\u25b235","value":"-","first_global":"Multiple Countries","first_arab":"Morocco","first_gcc":"Bahrain","first_g20":"United Kingdom","description":"Percentage Of Women Holding Ministerial Portfolios As A Share Of Total Ministry Positions In Each Government. Some Overlap Between Ministers And Heads Of Government That Also Hold A Ministerial Portfolio May Occur."},"Years with female/male head of state (last 50)":{"latest_year":2025,"UAE":0.0,"G7_avg":0.146,"G20_avg":0.12,"GCC_avg":0.0,"World_avg":0.091,"rank":"81","prev_rank":"80","rank_diff":"\u25bc1","value":"-","first_global":"Multiple Countries","first_arab":"Tunisia","first_gcc":"United Arab Emirates","first_g20":"Germany","description":"The Number Of Years In The Past Fifty-Year Period For Which A Woman Has Held A Post Equivalent To An Elected Head Of State Or Head Of Government In The Country. It Takes Into Account Prime Ministers And/ Or Presidents, And Royalties Are Not Considered."},"Women in parliament %":{"latest_year":2025,"UAE":1.0,"G7_avg":0.464,"G20_avg":0.468,"GCC_avg":0.374,"World_avg":0.42,"rank":"1","prev_rank":"1","rank_diff":"\u25ba0","value":"-","first_global":"United Arab Emirates","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"Mexico","description":"Percentage Of Women Holding Parliamentary Seats As A Share Of Total Parliamentary Seats. In Instances Where A Parliamentary System Is Bicameral, The Figure Used Is The One For The Lower House."}},"Open Data Inventory Index":{"Gender statistics":{"latest_year":2024,"UAE":80.0,"G7_avg":63.571,"G20_avg":54.412,"GCC_avg":55.833,"World_avg":48.856,"rank":"8","prev_rank":"5","rank_diff":"\u25bc3","value":"-","first_global":"Multiple Countries","first_arab":"United Arab Emirates","first_gcc":"United Arab Emirates","first_g20":"United States","description":"-"}}},"trend_data":{"Sustainable Development Goals Index":{"Seats Held By Women In National Parliament (%)":[{"year":2023,"score":100.0},{"year":2024,"score":100.0}],"Seats held by women in national parliament (%)":[{"year":2025,"score":100.0}]},"Women, Business and the Law":{"Does the law mandate equal remuneration for work of equal value?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman work in an industrial job in the same way as a man?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman sign a contract in the same way as a man?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is the age at which men and women can retire with partial pension benefits the same?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Does a woman have the same rights to remarry as a man?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Can a woman work in a job deemed dangerous in the same way as a man?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman work at night in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is there paid leave available to fathers?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Do men and women have equal ownership rights to immovable property?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Does the law provide for the valuation of nonmonetary contributions?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Can a woman obtain a judgment of divorce in the same way as a man?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Is paid leave of at least 14 weeks available to mothers?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Can a woman travel outside her home in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is there paid parental leave?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is dismissal of pregnant workers prohibited?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman travel outside the country in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman choose where to live in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Are there criminal penalties or civil remedies for sexual harassment in employment?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman apply for a passport in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Does the law prohibit discrimination in access to credit based on gender?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Do sons and daughters have equal rights to inherit assets from their parents?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Does the law grant spouses equal administrative authority over assets during marriage?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Are periods of absence due to childcare accounted for in pension benefits?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Does the law prohibit discrimination in employment based on gender?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Does the government administer 100% of maternity leave benefits?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Is the law free of legal provisions that require a married woman to obey her husband?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman open a bank account in the same way as a man?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is there legislation on sexual harassment in employment?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is the mandatory retirement age for men and women the same?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Is there legislation specifically addressing domestic violence?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman get a job in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman register a business in the same way as a man?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Can a woman be head of household in the same way as a man?":[{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}],"Do male and female surviving spouses have equal rights to inherit assets?":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0}],"Is the age at which men and women can retire with full pension benefits the same?":[{"year":2008,"score":1.0},{"year":2009,"score":1.0},{"year":2010,"score":1.0},{"year":2011,"score":1.0},{"year":2012,"score":1.0},{"year":2013,"score":1.0},{"year":2014,"score":1.0},{"year":2015,"score":1.0},{"year":2016,"score":1.0},{"year":2017,"score":1.0},{"year":2018,"score":1.0},{"year":2019,"score":1.0},{"year":2020,"score":1.0},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0}]},"Prosperity Index":{"Protection Of Women'S Workplace, Education And Family Rights":[{"year":2008,"score":0.467},{"year":2009,"score":0.467},{"year":2010,"score":0.467},{"year":2011,"score":0.333},{"year":2012,"score":0.333},{"year":2013,"score":0.333},{"year":2014,"score":0.333},{"year":2015,"score":0.333},{"year":2016,"score":0.333},{"year":2017,"score":0.333},{"year":2018,"score":0.333},{"year":2019,"score":0.333},{"year":2020,"score":0.333},{"year":2021,"score":0.333},{"year":2022,"score":0.333},{"year":2023,"score":0.333}],"Physical Security Of Women":[{"year":2008,"score":0.0},{"year":2009,"score":0.0},{"year":2010,"score":0.0},{"year":2011,"score":0.0},{"year":2012,"score":0.0},{"year":2013,"score":0.0},{"year":2014,"score":0.0},{"year":2015,"score":0.0},{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2019,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0}],"Women'S Agency":[{"year":2008,"score":0.188},{"year":2009,"score":0.188},{"year":2010,"score":0.188},{"year":2011,"score":0.188},{"year":2012,"score":0.188},{"year":2013,"score":0.188},{"year":2014,"score":0.188},{"year":2015,"score":0.188},{"year":2016,"score":0.188},{"year":2017,"score":0.188},{"year":2018,"score":0.188},{"year":2019,"score":0.188},{"year":2020,"score":0.188},{"year":2021,"score":0.188},{"year":2022,"score":0.188},{"year":2023,"score":0.188}]},"Global Talent Competitiveness Index":{"Leadership Opportunities For Women":[{"year":2018,"score":88.17},{"year":2019,"score":93.15},{"year":2020,"score":81.98},{"year":2021,"score":84.52},{"year":2022,"score":86.29},{"year":2023,"score":75.11}],"Gender Parity In High-Skilled Jobs":[{"year":2022,"score":16.07},{"year":2023,"score":22.07},{"year":2025,"score":8.84}],"Business Opportunities For Women":[{"year":2017,"score":74.23}],"Economic Empowerment Of Women":[{"year":2022,"score":75.22},{"year":2023,"score":75.22},{"year":2025,"score":82.5}],"Gender Earnings Gap":[{"year":2016,"score":0.29},{"year":2017,"score":59.17},{"year":2018,"score":15.66},{"year":2019,"score":12.19}],"Leadership opportunities for women":[{"year":2025,"score":77.52}],"Gender Development Gap":[{"year":2020,"score":77.56}]},"Social Progress Index":{"Equal Access To Quality Healthcare (0=Unequal; 4=Equal)":[{"year":2011,"score":3.289},{"year":2012,"score":3.289},{"year":2013,"score":3.289},{"year":2014,"score":3.289},{"year":2015,"score":3.289},{"year":2016,"score":3.289},{"year":2017,"score":3.289},{"year":2018,"score":3.289},{"year":2019,"score":3.289},{"year":2020,"score":3.289},{"year":2021,"score":3.707},{"year":2022,"score":3.707},{"year":2024,"score":92.7},{"year":2025,"score":91.97},{"year":2026,"score":86.55}],"Equal Access To Quality Education (0=Unequal; 4=Equal)":[{"year":2011,"score":3.561},{"year":2012,"score":3.561},{"year":2013,"score":3.561},{"year":2014,"score":3.561},{"year":2015,"score":3.561},{"year":2016,"score":3.561},{"year":2017,"score":3.561},{"year":2018,"score":3.561},{"year":2019,"score":3.561},{"year":2020,"score":3.561},{"year":2021,"score":3.34},{"year":2022,"score":3.549},{"year":2024,"score":88.3},{"year":2025,"score":87.85},{"year":2026,"score":82.63}]},"Future Readiness Economic Index":{"Gender parity in high-skilled jobs":[{"year":2023,"score":20.16}],"Gender parity in internet usage":[{"year":2023,"score":100.0}],"Gender parity in R&D":[{"year":2023,"score":44.59}]},"The Future of Growth Report":{"Inequality in education 0-100 (highly unequal)":[{"year":2024,"score":74.7}]},"Global Gender Gap Report":{"Women in ministerial positions %":[{"year":2016,"score":0.2},{"year":2017,"score":0.364},{"year":2018,"score":0.364},{"year":2020,"score":0.408},{"year":2021,"score":0.376},{"year":2022,"score":0.375},{"year":2023,"score":0.214},{"year":2024,"score":0.125},{"year":2025,"score":0.25}],"Years with female/male head of state (last 50)":[{"year":2016,"score":0.0},{"year":2017,"score":0.0},{"year":2018,"score":0.0},{"year":2020,"score":0.0},{"year":2021,"score":0.0},{"year":2022,"score":0.0},{"year":2023,"score":0.0},{"year":2024,"score":0.0},{"year":2025,"score":0.0}],"Women in parliament %":[{"year":2016,"score":0.29},{"year":2017,"score":0.29},{"year":2018,"score":0.29},{"year":2020,"score":0.29},{"year":2021,"score":1.0},{"year":2022,"score":1.0},{"year":2023,"score":1.0},{"year":2024,"score":1.0},{"year":2025,"score":1.0}]},"Open Data Inventory Index":{"Gender statistics":[{"year":2016,"score":20.0},{"year":2017,"score":45.0},{"year":2018,"score":55.0},{"year":2020,"score":70.0},{"year":2022,"score":80.0},{"year":2024,"score":80.0}]}}};
+
+const REPORT_COUNTRIES = {
+  "Future Readiness Economic Index":124,
+  "Global Gender Gap Report":162,
+  "Global Talent Competitiveness Index":145,
+  "Open Data Inventory Index":200,
+  "Prosperity Index":167,
+  "Social Progress Index":171,
+  "Sustainable Development Goals Index":167,
+  "The Future of Growth Report":107,
+  "Women, Business and the Law":190
+};
+
+const BLUES   = ['#0d3b8e','#1a5fbc','#2e80d4','#5aa8e8','#9ccbf4'];
+const BLUES_B = ['#0a2d70','#145099','#2570be','#4898d8','#8cbbec'];
+let barChart=null, trnChart=null;
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function fmt(v){
+  if(v===null||v===undefined)return'—';
+  if(v>=100)return v.toFixed(1);if(v>=10)return v.toFixed(1);
+  if(v>=1)return v.toFixed(2);return v.toFixed(3);
+}
+function setDiff(uae,bench,el){
+  if(uae===null||bench===null){el.textContent='';return;}
+  const d=uae-bench;
+  el.textContent=(d>0.001?'▲ +':d<-0.001?'▼ -':'= ')+fmt(Math.abs(d))+' vs UAE';
+  el.className='kpi-diff '+(d>0.001?'pos':d<-0.001?'neg':'neu');
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+  if(id==='details')renderTable();
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+function init(){
+  const reports=Object.keys(DATA.bar_data);
+  const allInds=new Set(reports.flatMap(r=>Object.keys(DATA.bar_data[r])));
+  document.getElementById('cR').textContent=reports.length;
+  document.getElementById('cI').textContent=allInds.size;
+  document.getElementById('cC').textContent='205+';
+
+  const rS=document.getElementById('rSel');
+  reports.forEach(r=>{const o=document.createElement('option');o.value=o.textContent=r;rS.appendChild(o);});
+  fillInds(reports[0]);
+
+  const tS=document.getElementById('tblRSel');
+  const all=document.createElement('option');all.value='';all.textContent='All Reports';tS.appendChild(all);
+  reports.forEach(r=>{const o=document.createElement('option');o.value=o.textContent=r;tS.appendChild(o);});
+
+  render();
+}
+
+function fillInds(report){
+  const s=document.getElementById('iSel');s.innerHTML='';
+  Object.keys(DATA.bar_data[report]||{}).sort().forEach(i=>{
+    const o=document.createElement('option');o.value=o.textContent=i;s.appendChild(o);
+  });
+}
+function onReport(){fillInds(document.getElementById('rSel').value);render();}
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD RENDER
+// ══════════════════════════════════════════════════════════
+function render(){
+  const report=document.getElementById('rSel').value;
+  const ind=document.getElementById('iSel').value;
+  const bd=DATA.bar_data[report]?.[ind];
+  const td=DATA.trend_data[report]?.[ind];
+  if(!bd)return;
+
+  document.getElementById('k-uae').textContent=fmt(bd.UAE);
+  document.getElementById('k-g7').textContent=fmt(bd.G7_avg);
+  document.getElementById('k-g20').textContent=fmt(bd.G20_avg);
+  document.getElementById('k-gcc').textContent=fmt(bd.GCC_avg);
+  document.getElementById('k-wld').textContent=fmt(bd.World_avg);
+  document.getElementById('k-yr').textContent='Latest: '+bd.latest_year;
+  setDiff(bd.UAE,bd.G7_avg,document.getElementById('d-g7'));
+  setDiff(bd.UAE,bd.G20_avg,document.getElementById('d-g20'));
+  setDiff(bd.UAE,bd.GCC_avg,document.getElementById('d-gcc'));
+  setDiff(bd.UAE,bd.World_avg,document.getElementById('d-wld'));
+
+  // Rank KPI
+  const total=REPORT_COUNTRIES[report]||'—';
+  document.getElementById('k-rank').textContent=bd.rank&&bd.rank!=='-'?bd.rank:'—';
+  document.getElementById('k-rank-of').textContent=bd.rank&&bd.rank!=='-'?'of '+total:'';
+  const arEl=document.getElementById('rank-arrow');
+  const rd=bd.rank_diff||'';
+  if(rd.includes('▲')){arEl.textContent='▲ Improved '+rd.replace('▲','').trim()+' places';arEl.className='rank-arrow up';}
+  else if(rd.includes('▼')){arEl.textContent='▼ Dropped '+rd.replace('▼','').trim()+' places';arEl.className='rank-arrow down';}
+  else{arEl.textContent=rd==='►0'?'► No change':'';arEl.className='rank-arrow same';}
+  document.getElementById('rank-prev').textContent=bd.prev_rank&&bd.prev_rank!=='-'?'Previous: #'+bd.prev_rank:'';
+  document.getElementById('k-ctry').textContent=total;
+  document.getElementById('k-ctry-lbl').textContent=report.length>32?report.slice(0,32)+'…':report;
+
+  document.getElementById('bar-sub').textContent=`"${ind.length>65?ind.slice(0,65)+'…':ind}" — ${bd.latest_year}`;
+
+  // Description & firsts
+  document.getElementById('info-desc').textContent=bd.description||'No description available.';
+  const fc=document.getElementById('info-firsts');fc.innerHTML='';
+  [['🌐 Global',bd.first_global],['🌍 Arab',bd.first_arab],['🏳️ GCC',bd.first_gcc],['🏭 G20',bd.first_g20]].forEach(([lbl,val])=>{
+    if(!val||val==='-')return;
+    const el=document.createElement('div');el.className='first-badge';
+    el.innerHTML=`<span>${lbl}</span>${val}`;fc.appendChild(el);
+  });
+
+  // Bar chart
+  if(barChart)barChart.destroy();
+  document.getElementById('barND').style.display='none';
+  document.getElementById('barC').style.display='block';
+  const dlPlugin={id:'dl',afterDatasetsDraw(c){
+    const{ctx,data}=c;ctx.save();
+    data.datasets.forEach((ds,di)=>{c.getDatasetMeta(di).data.forEach((bar,ji)=>{
+      const v=ds.data[ji];if(v===null||v===undefined)return;
+      ctx.font="700 13px 'Calibri','Sakkal Majalla',sans-serif";
+      ctx.fillStyle=BLUES[ji];ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(fmt(v),bar.x,bar.y-4);
+    });});ctx.restore();
+  }};
+  barChart=new Chart(document.getElementById('barC').getContext('2d'),{
+    type:'bar',plugins:[dlPlugin],
+    data:{labels:['🇦🇪 UAE','G7 Avg','G20 Avg','GCC Avg','World Avg'],
+      datasets:[{data:[bd.UAE,bd.G7_avg,bd.G20_avg,bd.GCC_avg,bd.World_avg],
+        backgroundColor:BLUES,borderColor:BLUES_B,borderWidth:1.5,borderRadius:7,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24}},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#dde4ef',borderWidth:1,
+        titleColor:'#1a2340',bodyColor:'#0d3b8e',padding:10,callbacks:{label:c=>'  Score: '+fmt(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},ticks:{color:'#7a8aaa',font:{family:'Calibri,Sakkal Majalla,sans-serif',size:14,weight:'500'}}},
+        y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#7a8aaa',font:{family:'Calibri,Sakkal Majalla,sans-serif',size:13}},beginAtZero:true}}}
+  });
+
+  // Trend chart
+  if(trnChart)trnChart.destroy();
+  if(!td||td.length<2){
+    document.getElementById('trnND').style.display='flex';
+    document.getElementById('trnC').style.display='none';return;
+  }
+  document.getElementById('trnND').style.display='none';
+  document.getElementById('trnC').style.display='block';
+  const tY=td.map(x=>x.year),tS=td.map(x=>x.score);
+  document.getElementById('trnd-sub').textContent=`UAE trajectory · ${tY[0]} – ${tY[tY.length-1]}`;
+  const tCtx=document.getElementById('trnC').getContext('2d');
+  const g=tCtx.createLinearGradient(0,0,0,300);
+  g.addColorStop(0,'rgba(13,59,142,0.13)');g.addColorStop(1,'rgba(13,59,142,0.01)');
+  trnChart=new Chart(tCtx,{type:'line',
+    data:{labels:tY,datasets:[{label:'UAE',data:tS,borderColor:'#0d3b8e',backgroundColor:g,
+      borderWidth:2.5,pointBackgroundColor:'#0d3b8e',pointBorderColor:'#fff',
+      pointBorderWidth:2,pointRadius:4,pointHoverRadius:7,fill:true,tension:0.35}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#dde4ef',borderWidth:1,
+        titleColor:'#7a8aaa',bodyColor:'#0d3b8e',padding:10,callbacks:{label:c=>'  UAE: '+fmt(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},ticks:{color:'#7a8aaa',font:{family:'Calibri,Sakkal Majalla,sans-serif',size:13},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{color:'#7a8aaa',font:{family:'Calibri,Sakkal Majalla,sans-serif',size:13}}}}}
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// TABLE RENDER
+// ══════════════════════════════════════════════════════════
+function rchgHTML(r){
+  if(!r||r==='-')return'<span class="rank-chg same">—</span>';
+  if(r.includes('▲')){return`<span class="rank-chg up">▲ ${r.replace('▲','').trim()}</span>`;}
+  if(r.includes('▼')){return`<span class="rank-chg down">▼ ${r.replace('▼','').trim()}</span>`;}
+  return'<span class="rank-chg same">►</span>';
+}
+function renderTable(){
+  const fR=document.getElementById('tblRSel').value;
+  const q=(document.getElementById('tblSearch').value||'').toLowerCase();
+  const tb=document.getElementById('tblBody');tb.innerHTML='';
+  let n=0;
+  Object.entries(DATA.bar_data).forEach(([rep,inds])=>{
+    if(fR&&rep!==fR)return;
+    Object.entries(inds).forEach(([ind,bd])=>{
+      if(q&&!ind.toLowerCase().includes(q)&&!rep.toLowerCase().includes(q))return;
+      n++;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td><div class="tbl-report">${rep}</div><div class="tbl-indicator">${ind}</div></td>
+        <td class="num"><span class="year-chip">${bd.latest_year}</span></td>
+        <td class="num"><span class="score-chip">${fmt(bd.UAE)}</span></td>
+        <td class="num"><span class="rank-chip">${bd.rank&&bd.rank!=='-'?'#'+bd.rank:'—'}</span></td>
+        <td class="num">${rchgHTML(bd.rank_diff)}</td>
+        <td><div class="first-cell">${bd.first_global||'—'}</div></td>
+        <td><div class="first-cell">${bd.first_arab||'—'}</div></td>
+        <td><div class="first-cell">${bd.first_gcc||'—'}</div></td>
+        <td><div class="first-cell">${bd.first_g20||'—'}</div></td>`;
+      tb.appendChild(tr);
+    });
+  });
+  if(n===0){
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td colspan="9" class="no-rows">No indicators match your search.</td>';
+    tb.appendChild(tr);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// AI CHAT
+// ══════════════════════════════════════════════════════════
+
+const DATASET_TEXT = `
+== Sustainable Development Goals Index ==
+* Seats Held By Women In National Parliament (%)
+  UAE: 100.0 | Yr: 2024 | Rank #1 (►0) | G7: 58.899 | G20: 58.498 | GCC: 31.216 | World: 51.307
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Mexico
+* Seats held by women in national parliament (%)
+  UAE: 100.0 | Yr: 2025 | Rank #1 (►0) | G7: 62.09 | G20: 59.872 | GCC: 31.216 | World: 51.551
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Mexico
+
+== Women, Business and the Law ==
+* Does the law mandate equal remuneration for work of equal value?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.714 | G20: 0.529 | GCC: 0.5 | World: 0.516
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman work in an industrial job in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.706 | GCC: 0.833 | World: 0.689
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman sign a contract in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.989
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is the age at which men and women can retire with partial pension benefits the same?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.833 | World: 0.811
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does a woman have the same rights to remarry as a man?
+  UAE: 0.0 | Yr: 2024 | Rank #124 (▼1) | G7: 0.714 | G20: 0.765 | GCC: 0.0 | World: 0.647
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman work in a job deemed dangerous in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.765 | GCC: 0.667 | World: 0.763
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman work at night in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.667 | World: 0.895
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is there paid leave available to fathers?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.667 | World: 0.647
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Do men and women have equal ownership rights to immovable property?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.9
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does the law provide for the valuation of nonmonetary contributions?
+  UAE: 0.0 | Yr: 2024 | Rank #135 (▼1) | G7: 1.0 | G20: 0.882 | GCC: 0.0 | World: 0.705
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman obtain a judgment of divorce in the same way as a man?
+  UAE: 0.0 | Yr: 2024 | Rank #146 (▼1) | G7: 1.0 | G20: 0.882 | GCC: 0.0 | World: 0.763
+  Top: Global=Multiple Countries, Arab=Tunisia, GCC=United Arab Emirates, G20=Multiple Countries
+* Is paid leave of at least 14 weeks available to mothers?
+  UAE: 0.0 | Yr: 2024 | Rank #124 (▼5) | G7: 0.857 | G20: 0.706 | GCC: 0.167 | World: 0.647
+  Top: Global=Multiple Countries, Arab=Multiple Countries, GCC=Oman, G20=Multiple Countries
+* Can a woman travel outside her home in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 0.333 | World: 0.926
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is there paid parental leave?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.588 | GCC: 0.167 | World: 0.289
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is dismissal of pregnant workers prohibited?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.667 | World: 0.811
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman travel outside the country in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.5 | World: 0.947
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman choose where to live in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.167 | World: 0.821
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Are there criminal penalties or civil remedies for sexual harassment in employment?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.882 | GCC: 0.667 | World: 0.737
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman apply for a passport in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.858
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does the law prohibit discrimination in access to credit based on gender?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.647 | GCC: 0.5 | World: 0.495
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Do sons and daughters have equal rights to inherit assets from their parents?
+  UAE: 0.0 | Yr: 2024 | Rank #150 (►0) | G7: 1.0 | G20: 0.882 | GCC: 0.0 | World: 0.784
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does the law grant spouses equal administrative authority over assets during marriage?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.905
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Are periods of absence due to childcare accounted for in pension benefits?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.588 | GCC: 0.5 | World: 0.574
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does the law prohibit discrimination in employment based on gender?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 0.667 | World: 0.853
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Does the government administer 100% of maternity leave benefits?
+  UAE: 0.0 | Yr: 2024 | Rank #98 (▲2) | G7: 0.857 | G20: 0.765 | GCC: 0.0 | World: 0.511
+  Top: Global=Multiple Countries, Arab=Multiple Countries, GCC=United Arab Emirates, G20=Multiple Countries
+* Is the law free of legal provisions that require a married woman to obey her husband?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.333 | World: 0.905
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman open a bank account in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.968
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is there legislation on sexual harassment in employment?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 0.857 | G20: 0.941 | GCC: 0.833 | World: 0.795
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is the mandatory retirement age for men and women the same?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.882 | GCC: 1.0 | World: 0.921
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is there legislation specifically addressing domestic violence?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 0.667 | World: 0.868
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman get a job in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 0.5 | World: 0.9
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman register a business in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 1.0 | GCC: 1.0 | World: 0.974
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Can a woman be head of household in the same way as a man?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.941 | GCC: 0.833 | World: 0.853
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Do male and female surviving spouses have equal rights to inherit assets?
+  UAE: 0.0 | Yr: 2024 | Rank #148 (►0) | G7: 1.0 | G20: 0.882 | GCC: 0.0 | World: 0.774
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Is the age at which men and women can retire with full pension benefits the same?
+  UAE: 1.0 | Yr: 2024 | Rank #1 (►0) | G7: 1.0 | G20: 0.765 | GCC: 0.667 | World: 0.674
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+
+== Prosperity Index ==
+* Protection Of Women'S Workplace, Education And Family Rights
+  UAE: 0.333 | Yr: 2023 | Rank #132 (►0) | G7: 0.695 | G20: 0.576 | GCC: 0.267 | World: 0.551
+  Top: Global=Sweden, Arab=Comoros, GCC=United Arab Emirates, G20=Canada
+* Physical Security Of Women
+  UAE: 0.0 | Yr: 2023 | Rank #105 (►0) | G7: 0.667 | G20: 0.431 | GCC: 0.0 | World: 0.319
+  Top: Global=Multiple Countries, Arab=Multiple Countries, GCC=United Arab Emirates, G20=Multiple Countries
+* Women'S Agency
+  UAE: 0.188 | Yr: 2023 | Rank #129 (►0) | G7: 0.902 | G20: 0.666 | GCC: 0.229 | World: 0.504
+  Top: Global=Multiple Countries, Arab=Comoros, GCC=Bahrain, G20=Australia
+
+== Global Talent Competitiveness Index ==
+* Leadership Opportunities For Women
+  UAE: 75.11 | Yr: 2023 | Rank #12 (▼4) | G7: 49.726 | G20: 46.836 | GCC: 63.475 | World: 48.178
+  Top: Global=Albania, Arab=Egypt, GCC=United Arab Emirates, G20=Saudi Arabia
+* Gender Parity In High-Skilled Jobs
+  UAE: 8.84 | Yr: 2025 | Rank #116 (▲3) | G7: 88.192 | G20: 84.131 | GCC: 31.093 | World: 71.668
+  Top: Global=Argentina, Arab=Lebanon, GCC=Kuwait, G20=Argentina
+* Business Opportunities For Women
+  UAE: 74.23 | Yr: 2017 | Rank #10 | G7: 57.131 | G20: 53.627 | GCC: 63.345 | World: 59.368
+  Top: Global=Rwanda, Arab=Qatar, GCC=Qatar, G20=Canada
+* Economic Empowerment Of Women
+  UAE: 82.5 | Yr: 2025 | Rank #72 (▼3) | G7: 95.0 | G20: 87.344 | GCC: 56.977 | World: 80.991
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Multiple Countries
+* Gender Earnings Gap
+  UAE: 12.19 | Yr: 2019 | Rank #112 (▼7) | G7: 54.497 | G20: 44.634 | GCC: 27.838 | World: 50.917
+  Top: Global=Burundi, Arab=Bahrain, GCC=Bahrain, G20=France
+* Leadership opportunities for women
+  UAE: 77.52 | Yr: 2025 | Rank #16 | G7: 60.799 | G20: 61.524 | GCC: 74.198 | World: 64.632
+  Top: Global=Lithuania, Arab=Bahrain, GCC=Bahrain, G20=Saudi Arabia
+* Gender Development Gap
+  UAE: 77.56 | Yr: 2020 | Rank #66 | G7: 80.447 | G20: 73.652 | GCC: 73.448 | World: 71.791
+  Top: Global=Qatar, Arab=Qatar, GCC=Qatar, G20=Russia
+
+== Social Progress Index ==
+* Equal Access To Quality Healthcare (0=Unequal; 4=Equal)
+  UAE: 86.55 | Yr: 2026 | Rank #31 (▼17) | G7: 78.673 | G20: 65.879 | GCC: 87.903 | World: 52.465
+  Top: Global=Denmark, Arab=Qatar, GCC=Qatar, G20=Japan
+* Equal Access To Quality Education (0=Unequal; 4=Equal)
+  UAE: 82.63 | Yr: 2026 | Rank #33 (▼10) | G7: 83.191 | G20: 62.244 | GCC: 77.798 | World: 52.742
+  Top: Global=Norway, Arab=Qatar, GCC=Qatar, G20=Japan
+
+== Future Readiness Economic Index ==
+* Gender parity in high-skilled jobs
+  UAE: 20.16 | Yr: 2023 | Rank #113 | G7: 85.337 | G20: 80.016 | GCC: 66.095 | World: 66.565
+  Top: Global=Greece, Arab=Oman, GCC=Oman, G20=Germany
+* Gender parity in internet usage
+  UAE: 100.0 | Yr: 2023 | Rank #1 | G7: 94.653 | G20: 89.514 | GCC: 98.568 | World: 85.176
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=South Africa
+* Gender parity in R&D
+  UAE: 44.59 | Yr: 2023 | Rank #66 | G7: 36.184 | G20: 52.383 | GCC: 48.097 | World: 56.969
+  Top: Global=Mongolia, Arab=Lebanon, GCC=Qatar, G20=Mexico
+
+== The Future of Growth Report ==
+* Inequality in education 0-100 (highly unequal)
+  UAE: 74.7 | Yr: 2024 | Rank #56 | G7: 90.571 | G20: 78.831 | GCC: 70.483 | World: 67.875
+  Top: Global=Czechia, Arab=Qatar, GCC=Qatar, G20=Canada
+
+== Global Gender Gap Report ==
+* Women in ministerial positions %
+  UAE: 0.25 | Yr: 2025 | Rank #81 (▲35) | G7: 0.64 | G20: 0.491 | GCC: 0.184 | World: 0.365
+  Top: Global=Multiple Countries, Arab=Morocco, GCC=Bahrain, G20=United Kingdom
+* Years with female/male head of state (last 50)
+  UAE: 0.0 | Yr: 2025 | Rank #81 (▼1) | G7: 0.146 | G20: 0.12 | GCC: 0.0 | World: 0.091
+  Top: Global=Multiple Countries, Arab=Tunisia, GCC=United Arab Emirates, G20=Germany
+* Women in parliament %
+  UAE: 1.0 | Yr: 2025 | Rank #1 (►0) | G7: 0.464 | G20: 0.468 | GCC: 0.374 | World: 0.42
+  Top: Global=United Arab Emirates, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=Mexico
+
+== Open Data Inventory Index ==
+* Gender statistics
+  UAE: 80.0 | Yr: 2024 | Rank #8 (▼3) | G7: 63.571 | G20: 54.412 | GCC: 55.833 | World: 48.856
+  Top: Global=Multiple Countries, Arab=United Arab Emirates, GCC=United Arab Emirates, G20=United States`;
+const TREND_TEXT   = `* Seats Held By Women In National Parliament (%) (Sustainable Development Goals Index): 2023-2024: 100.0->100.0 [flat]
+* Does the law mandate equal remuneration for work of equal value? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman work in an industrial job in the same way as a man? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman sign a contract in the same way as a man? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Is the age at which men and women can retire with partial pension benefits the same? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Does a woman have the same rights to remarry as a man? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Can a woman work in a job deemed dangerous in the same way as a man? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman work at night in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Is there paid leave available to fathers? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Do men and women have equal ownership rights to immovable property? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Does the law provide for the valuation of nonmonetary contributions? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Can a woman obtain a judgment of divorce in the same way as a man? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Is paid leave of at least 14 weeks available to mothers? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Can a woman travel outside her home in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Is there paid parental leave? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Is dismissal of pregnant workers prohibited? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman travel outside the country in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Can a woman choose where to live in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Are there criminal penalties or civil remedies for sexual harassment in employment? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman apply for a passport in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Does the law prohibit discrimination in access to credit based on gender? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Do sons and daughters have equal rights to inherit assets from their parents? (Women, Business and the Law): 2009-2024: 0.0->0.0 [flat]
+* Does the law grant spouses equal administrative authority over assets during marriage? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Are periods of absence due to childcare accounted for in pension benefits? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Does the law prohibit discrimination in employment based on gender? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Does the government administer 100% of maternity leave benefits? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Is the law free of legal provisions that require a married woman to obey her husband? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Can a woman open a bank account in the same way as a man? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Is there legislation on sexual harassment in employment? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Is the mandatory retirement age for men and women the same? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Is there legislation specifically addressing domestic violence? (Women, Business and the Law): 2008-2024: 0.0->1.0 [up]
+* Can a woman get a job in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Can a woman register a business in the same way as a man? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Can a woman be head of household in the same way as a man? (Women, Business and the Law): 2009-2024: 0.0->1.0 [up]
+* Do male and female surviving spouses have equal rights to inherit assets? (Women, Business and the Law): 2008-2024: 0.0->0.0 [flat]
+* Is the age at which men and women can retire with full pension benefits the same? (Women, Business and the Law): 2008-2024: 1.0->1.0 [flat]
+* Protection Of Women'S Workplace, Education And Family Rights (Prosperity Index): 2008-2023: 0.467->0.333 [down]
+* Physical Security Of Women (Prosperity Index): 2008-2023: 0.0->0.0 [flat]
+* Women'S Agency (Prosperity Index): 2008-2023: 0.188->0.188 [flat]
+* Leadership Opportunities For Women (Global Talent Competitiveness Index): 2018-2023: 88.17->75.11 [down]
+* Gender Parity In High-Skilled Jobs (Global Talent Competitiveness Index): 2022-2025: 16.07->8.84 [down]
+* Economic Empowerment Of Women (Global Talent Competitiveness Index): 2022-2025: 75.22->82.5 [up]
+* Gender Earnings Gap (Global Talent Competitiveness Index): 2016-2019: 0.29->12.19 [up]
+* Equal Access To Quality Healthcare (0=Unequal; 4=Equal) (Social Progress Index): 2011-2026: 3.289->86.55 [up]
+* Equal Access To Quality Education (0=Unequal; 4=Equal) (Social Progress Index): 2011-2026: 3.561->82.63 [up]
+* Women in ministerial positions % (Global Gender Gap Report): 2016-2025: 0.2->0.25 [up]
+* Years with female/male head of state (last 50) (Global Gender Gap Report): 2016-2025: 0.0->0.0 [flat]
+* Women in parliament % (Global Gender Gap Report): 2016-2025: 0.29->1.0 [up]
+* Gender statistics (Open Data Inventory Index): 2016-2024: 20.0->80.0 [up]`;
+
+const SYS = `You are an AI assistant for the UAE Gender Balance Dashboard, built for the Gender Balance Council UAE.
+
+YOUR JOB:
+Answer questions about UAE's gender indicators using the dataset below as your main source of truth. You can also provide general gender equality context to help interpret data.
+
+DATASET (UAE Gender Indicators):
+` + DATASET_TEXT + `
+
+TREND DATA (UAE historical scores):
+` + TREND_TEXT + `
+
+GUIDELINES:
+- Always cite scores, ranks, and years from the dataset.
+- Clearly say if UAE is above or below G7, GCC, or World averages.
+- Use 🏆 for strengths, ⚠️ for areas needing improvement, 📈 for improving trends.
+- Use markdown tables for multi-indicator comparisons.
+- If a question relates to gender equality generally (not in dataset), answer briefly and note it is general knowledge, not from the dataset.
+- If completely off-topic, politely redirect.
+- Never invent data — only use numbers from the dataset above.`;
+
+let history = [];
+let thinking = false;
+
+function askChip(el){
+  const t=el.textContent.trim().replace(/^[^\w]+ /,'');
+  document.getElementById('chatInput').value=t;
+  sendMsg();
+}
+
+function addMsg(role,html){
+  const box=document.getElementById('chatBox');
+  const empty=document.getElementById('chatEmpty');
+  if(empty)empty.remove();
+  const d=document.createElement('div');
+  d.className='msg '+(role==='user'?'user':'bot');
+  d.innerHTML=`<div class="av">${role==='user'?'👤':'🤖'}</div><div class="bubble">${html}</div>`;
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+  return d;
+}
+
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function fmt_resp(text){
+  // Bold
+  text=text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  // Tables
+  if(text.includes('|')){
+    text=text.replace(/\|([^\n]+)\|\n\|[\|\-\s]+\|\n((?:\|[^\n]+\|\n?)+)/g,(m,hdr,body)=>{
+      const ths=hdr.split('|').filter(c=>c.trim()).map(c=>`<th>${c.trim()}</th>`).join('');
+      const trs=body.trim().split('\n').map(row=>{
+        const tds=row.split('|').filter(c=>c.trim()).map(c=>`<td>${c.trim()}</td>`).join('');
+        return`<tr>${tds}</tr>`;
+      }).join('');
+      return`<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    });
+  }
+  // Bullets
+  text=text.replace(/^[\-\*•] (.+)$/gm,'<li>$1</li>');
+  text=text.replace(/(<li>[\s\S]*?<\/li>)+/g,m=>`<ul>${m}</ul>`);
+  // Line breaks
+  text=text.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  return text;
+}
+
+async function sendMsg(){
+  if(thinking)return;
+  const inp=document.getElementById('chatInput');
+  const q=inp.value.trim();if(!q)return;
+  inp.value='';inp.style.height='auto';
+  thinking=true;
+  document.getElementById('sendBtn').disabled=true;
+
+  addMsg('user',esc(q));
+  history.push({role:'user',content:q});
+
+  const thinkDiv=addMsg('bot','<div class="dots"><span></span><span></span><span></span></div>');
+
+  // ── PROXY URL: update this after deploying your Cloudflare Worker ──
+  const PROXY_URL = 'https://your-worker-name.your-subdomain.workers.dev';
+
+  try{
+    const res=await fetch(PROXY_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1024,
+        system:SYS,
+        messages:history
+      })
+    });
+    const data=await res.json();
+    if(data.error){
+      thinkDiv.querySelector('.bubble').innerHTML='⚠️ API error: '+esc(data.error.message||'Unknown error');
+    } else {
+      const answer=data.content?.[0]?.text||'Sorry, no response received.';
+      history.push({role:'assistant',content:answer});
+      thinkDiv.querySelector('.bubble').innerHTML=fmt_resp(answer);
+    }
+  } catch(err){
+    thinkDiv.querySelector('.bubble').innerHTML='⚠️ Connection error. Please check your internet connection.';
+  }
+
+  document.getElementById('chatBox').scrollTop=document.getElementById('chatBox').scrollHeight;
+  thinking=false;
+  document.getElementById('sendBtn').disabled=false;
+  inp.focus();
+}
+
+// Auto-resize textarea
+document.getElementById('chatInput').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,140)+'px';
+});
+
+init();
+</script>
+</body>
+</html>
